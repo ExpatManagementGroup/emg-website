@@ -45,11 +45,11 @@ export default function Navigation(props: any) {
         </g>
       </svg>      
       <div className={styles.mobile_headline}>
-        <h1>
+        <p>
           <span className={styles.mobile_headline_eyebrow}>Mobility solutions specialists.</span>
           <span className={styles.mobile_headline_normal}>You move,</span>
           <span className={styles.mobile_headline_italic}>we guide.</span>
-         </h1>
+         </p>
       </div>
       <Subnav label="Locations" className={styles.countries_toggle}>
         <ul className={styles.subnav_nav_list}>
