@@ -15,7 +15,7 @@ export default function ContactUs( { blok }: { blok: any }) {
   const [error, setError] = useState('');
 
   const router = useRouter();
-  const success_page_url_general = blok.success_page_url && blok.success_page_url.cached_url ? blok.success_page_url.cached_url : 'no?';
+  const success_page_url_general = blok.success_page_url && blok.success_page_url.cached_url ? blok.success_page_url.cached_url : '';
   const success_page_url_nl = blok.success_page_url_nl && blok.success_page_url_nl.cached_url ? blok.success_page_url_nl.cached_url : '';
   const success_page_url_belux = blok.success_page_url_belux && blok.success_page_url_belux.cached_url ? blok.success_page_url_belux.cached_url : '';
   const success_page_url_de = blok.success_page_url_de && blok.success_page_url_de.cached_url ? blok.success_page_url_de.cached_url : '';
@@ -77,29 +77,29 @@ export default function ContactUs( { blok }: { blok: any }) {
       <div className={styles.content}>
         <h1 className={styles.headline}>{blok.headline}</h1>
         <div className={styles.switcher_row}>
-          <button 
-            className={`button button-bg-transparent ${styles.switcher}`} 
+          <button
+            className={`button button-bg-transparent ${styles.switcher}`}
             onClick={()=>switchLocation('general')}
             data-active={activeForm === 'general'}
           >
               General Inquiries
           </button>
-          <button 
-            className={`button button-bg-transparent ${styles.switcher}`} 
+          <button
+            className={`button button-bg-transparent ${styles.switcher}`}
             onClick={()=>switchLocation('nl')}
             data-active={activeForm === 'nl'}
           >
               NL Team
           </button>
-          <button 
-            className={`button button-bg-transparent ${styles.switcher}`} 
+          <button
+            className={`button button-bg-transparent ${styles.switcher}`}
             onClick={()=>switchLocation('belux')}
             data-active={activeForm === 'belux'}
           >
               BE/LUX Team
           </button>
-          <button 
-            className={`button button-bg-transparent ${styles.switcher}`} 
+          <button
+            className={`button button-bg-transparent ${styles.switcher}`}
             onClick={()=>switchLocation('de')}
             data-active={activeForm === 'de'}
           >
@@ -113,10 +113,10 @@ export default function ContactUs( { blok }: { blok: any }) {
               <div><Icon name='phone' /> {blok.phone_general}</div>
               <div><Icon name='email' /> {blok.email_general}</div>
             </div>
-            <form 
-              onSubmit={handleFormSubmit} 
-              name="contact-general" 
-              method="POST" 
+            <form
+              onSubmit={handleFormSubmit}
+              name="contact-general"
+              method="POST"
               data-netlify="true"
               id="contact_us_page_general_form"
             >
@@ -158,10 +158,10 @@ export default function ContactUs( { blok }: { blok: any }) {
               <div><Icon name='phone' /> {blok.phone_nl}</div>
               <div><Icon name='email' /> {blok.email_nl}</div>
             </div>
-            <form 
-              onSubmit={handleFormSubmit} 
-              name="contact-nl" 
-              method="POST" 
+            <form
+              onSubmit={handleFormSubmit}
+              name="contact-nl"
+              method="POST"
               data-netlify="true"
               id="contact_us_page_nl_form"
             >
@@ -203,10 +203,10 @@ export default function ContactUs( { blok }: { blok: any }) {
               <div><Icon name='phone' /> {blok.phone_be_lux}</div>
               <div><Icon name='email' /> {blok.email_be_lux}</div>
             </div>
-            <form 
-              onSubmit={handleFormSubmit} 
-              name="contact-belux" 
-              method="POST" 
+            <form
+              onSubmit={handleFormSubmit}
+              name="contact-belux"
+              method="POST"
               data-netlify="true"
               id="contact_us_page_belux_form"
             >
@@ -248,10 +248,10 @@ export default function ContactUs( { blok }: { blok: any }) {
               <div><Icon name='phone' /> {blok.phone_de}</div>
               <div><Icon name='email' /> {blok.email_de}</div>
             </div>
-            <form 
-              onSubmit={handleFormSubmit} 
-              name="contact-de" 
-              method="POST" 
+            <form
+              onSubmit={handleFormSubmit}
+              name="contact-de"
+              method="POST"
               data-netlify="true"
               id="contact_us_page_de_form"
             >
@@ -297,7 +297,7 @@ export default function ContactUs( { blok }: { blok: any }) {
             className={styles.switchermap_image}
             aspectRatioDesktop='1.4570446735'
             aspectRatioMobile='1.5118110236'
-            sizes='(min-width: 840px) 26vw, 90vw'  
+            sizes='(min-width: 840px) 26vw, 90vw'
             nofade={true}
           />
           <div className={styles.switchermap_title}>
@@ -311,7 +311,7 @@ export default function ContactUs( { blok }: { blok: any }) {
             className={styles.switchermap_image}
             aspectRatioDesktop='1.4570446735'
             aspectRatioMobile='1.5118110236'
-            sizes='(min-width: 840px) 26vw, 90vw'  
+            sizes='(min-width: 840px) 26vw, 90vw'
             nofade={true}
           />
           <div className={styles.switchermap_title}>
@@ -325,7 +325,7 @@ export default function ContactUs( { blok }: { blok: any }) {
             className={styles.switchermap_image}
             aspectRatioDesktop='1.4570446735'
             aspectRatioMobile='1.5118110236'
-            sizes='(min-width: 840px) 26vw, 90vw'  
+            sizes='(min-width: 840px) 26vw, 90vw'
             nofade={true}
           />
           <div className={styles.switchermap_title}>
