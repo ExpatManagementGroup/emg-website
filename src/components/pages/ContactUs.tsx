@@ -1,16 +1,30 @@
 'use client';
 import styles from './ContactUs.module.css';
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Picture from '../Picture';
 import Flag from '../ui/Flag';
 import Icon from '../ui/Icon';
 import { useRouter } from 'next/navigation';
 
+const KNOWN_FORMS = ['general', 'nl', 'belux', 'de'];
+
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
+}
+
+function getActiveFormFromHash() {
+  const hash = window.location.hash.replace('#', '').toLowerCase();
+  return KNOWN_FORMS.includes(hash) ? hash : 'general';
+}
 
 export default function ContactUs( { blok }: { blok: any }) {
 
-  const [isClient, setIsClient] = useState(false);
-  const [activeForm, setActiveForm] = useState('general');
+  const activeForm = useSyncExternalStore(
+    subscribeToHash,
+    getActiveFormFromHash,
+    () => 'general'
+  );
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
 
@@ -20,15 +34,7 @@ export default function ContactUs( { blok }: { blok: any }) {
   const success_page_url_belux = blok.success_page_url_belux && blok.success_page_url_belux.cached_url ? blok.success_page_url_belux.cached_url : '';
   const success_page_url_de = blok.success_page_url_de && blok.success_page_url_de.cached_url ? blok.success_page_url_de.cached_url : '';
 
-  useEffect(() => {
-    setIsClient(true);
-    if (typeof window !== 'undefined') {
-      setActiveForm(window.location.hash.replace('#', '').toLowerCase() || 'general');
-    }
-  }, []);
-
   function switchLocation(location: string) {
-    setActiveForm(location);
     window.location.hash = location;
   }
 

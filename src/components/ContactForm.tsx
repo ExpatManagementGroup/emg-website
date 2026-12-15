@@ -1,21 +1,16 @@
 'use client';
 import styles from './ContactForm.module.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { storyblokEditable } from '@storyblok/react';
 import { useRouter } from 'next/navigation';
 
 export default function ContactUs({ blok }: { blok: any }) {
 
-  const [isClient, setIsClient] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
 
   const router = useRouter();
   const success_page_url = blok.success_page_url && blok.success_page_url.cached_url ? blok.success_page_url.cached_url : '';
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const handleFormSubmit = async (event: any) => {
     event.preventDefault();
