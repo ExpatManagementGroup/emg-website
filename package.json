@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.8.2",
-    "@next/third-parties": "16.0.7",
+    "@next/third-parties": "^16.5.1",
     "@storyblok/react": "^5.4.20",
-    "next": "16.3.3",
+    "next": "^16.5.1",
     "react": "19.2.1",
     "react-country-flag": "^3.1.0",
     "react-dom": "19.2.1",
@@ -25,14 +25,15 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "eslint": "^9.26.0",
-    "eslint-config-next": "16.0.7",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^5.8.3"
   },
   "overrides": {
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "js-yaml": "^4.3.2",
-    "sharp": "^0.35.4"
+    "sharp": "^0.35.4",
+    "css-what": "^8.1.0"
   },
   "allowScripts": {
     "unrs-resolver@1.12.2": true
