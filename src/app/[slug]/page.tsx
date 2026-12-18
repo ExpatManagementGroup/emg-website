@@ -27,8 +27,17 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const params = await props.params;
+  const searchParams = await props.searchParams;
   // read route params
   const id = params.slug
+
+  // Preview requests enable draft mode here as well: generateMetadata runs
+  // before the page component, so without this the metadata fetch would see
+  // published-only content and title draft previews "Page Not Found".
+  if ('_storyblok' in searchParams || '_storyblok_tk' in searchParams) {
+    const draftModeObj = await draftMode();
+    await draftModeObj.enable();
+  }
 
   // Metadata is non-critical: on fetch errors fall back to defaults
   // instead of failing the whole route.
