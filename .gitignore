@@ -44,3 +44,6 @@ certificates
 # IDE
 .idea
 /.playwright-mcp
+
+# Added by ggshield
+.cache_ggshield
