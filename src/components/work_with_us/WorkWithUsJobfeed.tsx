@@ -82,7 +82,7 @@ export default function WorkWithUsJobFeed( { blok }: { blok: any }) {
           </div>
         ))}
         {
-          blok.jobs?.length === 0 &&
+          (!blok.jobs || blok.jobs.length === 0) &&
           <div className={`${styles.job} ${styles.nojobs}`}>
             <div className={styles.text}>
               <h3 className={styles.jobtitle}>Sorry, there’s no openings right now.</h3>

@@ -4,38 +4,30 @@ import { StoryblokServerComponent } from "@storyblok/react/rsc";
 const Page = ({ blok }: { blok: any }) => (
   <div className="blocks" {...storyblokEditable(blok)}>
     { blok.body?.map((nestedBlok: any) => {
+      // Pass a new object with the injected fields instead of mutating
+      // nestedBlok: StoryblokStory has already serialized the story prop for
+      // the client, so mutations to these shared objects never reach client
+      // components (React flight reuses the first serialization).
       if (nestedBlok.component === "blog_slider") {
-        nestedBlok.blogPosts = blok.blogPosts;
-        nestedBlok.alltopics = blok.topics;
-        return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} />
+        return <StoryblokServerComponent blok={{ ...nestedBlok, blogPosts: blok.blogPosts, alltopics: blok.topics }} key={nestedBlok._uid} />
       }
       else if (nestedBlok.component === "home_testimonials") {
-        nestedBlok.talentTestimonials = blok.talentTestimonials;
-        nestedBlok.clientCaseStories = blok.clientCaseStories;
-        return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} />
+        return <StoryblokServerComponent blok={{ ...nestedBlok, talentTestimonials: blok.talentTestimonials, clientCaseStories: blok.clientCaseStories }} key={nestedBlok._uid} />
       }
       else if (nestedBlok.component === "home_client_logos") {
-        nestedBlok.clientCaseStories = blok.clientCaseStories;
-        return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} />
+        return <StoryblokServerComponent blok={{ ...nestedBlok, clientCaseStories: blok.clientCaseStories }} key={nestedBlok._uid} />
       }
       else if (nestedBlok.component === "our_clients_feed") {
-        nestedBlok.clientCaseStories = blok.clientCaseStories;
-        return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} />
+        return <StoryblokServerComponent blok={{ ...nestedBlok, clientCaseStories: blok.clientCaseStories }} key={nestedBlok._uid} />
       }
       else if (nestedBlok.component === "our_people_list") {
-        nestedBlok.employees = blok.employees;
-        nestedBlok.countries = blok.countries;
-        return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} />
+        return <StoryblokServerComponent blok={{ ...nestedBlok, employees: blok.employees, countries: blok.countries }} key={nestedBlok._uid} />
       }
       else if (nestedBlok.component === "work_with_us_jobfeed") {
-        nestedBlok.jobs = blok.jobs;
-        nestedBlok.countries = blok.countries;
-        return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} />
+        return <StoryblokServerComponent blok={{ ...nestedBlok, jobs: blok.jobs, countries: blok.countries }} key={nestedBlok._uid} />
       }
       else if (nestedBlok.component === "work_with_us_testimonials") {
-        nestedBlok.testimonials = blok.testimonials;
-        // nestedBlok.countries = blok.countries;
-        return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} />
+        return <StoryblokServerComponent blok={{ ...nestedBlok, testimonials: blok.testimonials }} key={nestedBlok._uid} />
       }
       else { 
         return <StoryblokServerComponent blok={nestedBlok} key={nestedBlok._uid} /> 
