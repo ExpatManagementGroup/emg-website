@@ -10,8 +10,6 @@ import Popup from "@/components/Popup";
 import { GoogleTagManager } from '@next/third-parties/google'
 import Script from 'next/script';
 import Link from "next/link";
-import { Suspense } from "react";
-import Loading from "./loading";
 import "./globals.css";
 
 InitSB();
@@ -56,9 +54,7 @@ export default async function RootLayout({
               />
             }
             <Navigation navData={navData} />
-              <Suspense fallback={<Loading />}>
-                {children}
-              </Suspense>
+              {children}
             { isEnabled && <div style={{
               'position': 'fixed',
               'top': '200px',
@@ -97,9 +93,7 @@ export default async function RootLayout({
           />
         }
         <Navigation navData={navData} />
-          <Suspense fallback={<Loading />}>
-            {children}
-          </Suspense>
+          {children}
         <Footer navData={navData} footerData={footerData} />
         {/* The scripts below are now run through GTM instead, leaving them here in case someone is wondering where they come from on live*/}
         {/* <Script

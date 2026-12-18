@@ -3,6 +3,7 @@ import { StoryblokStory } from "@storyblok/react/rsc";
 import { storyblokEditable } from "@storyblok/react";
 import styles from "../../page.module.css";
 import { Metadata, ResolvingMetadata } from 'next'
+import { notFound } from 'next/navigation'
 
 // Revalidate published pages periodically so new/updated stories appear
 // without a redeploy; draft mode still renders dynamically.
@@ -67,27 +68,15 @@ export default async function Slug(props: { params: Promise<{ slug: string }> })
   const params = await props.params;
 
   const employee = await fetchStoryOrNull(`our-people/${params.slug}`);
+
+  if (!employee) {
+    notFound();
+  }
+
   return (
     <>
     <main className={styles.main} {...storyblokEditable}>
-      { employee &&
-        <StoryblokStory story={employee.data.story} />
-      }
-      { !employee &&
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100vh',
-          width: '100vw',
-          textAlign: 'center'
-
-        }}>
-          <h2 style={{ marginBottom: '1rem' }}>This post is unpublished or it was deleted.</h2>
-          <p>Try viewing it in <strong>Draft Mode</strong> maybe? If you publish it it will start showing up in live.</p>
-        </div>
-      }
+      <StoryblokStory story={employee.data.story} />
     </main>
     </>
   );

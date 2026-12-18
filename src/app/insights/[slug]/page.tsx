@@ -6,6 +6,7 @@ import styles from "./page.module.css";
 import Post_1 from "../../../components/pages/Post_1";
 import Post_2 from "../../../components/pages/Post_2";
 import { Metadata, ResolvingMetadata } from 'next'
+import { notFound } from 'next/navigation'
 
 // Revalidate published posts periodically so new and updated posts
 // appear without a redeploy; draft mode still renders dynamically.
@@ -77,22 +78,7 @@ export default async function Slug(props: { params: Promise<{ slug: string }> })
   const postData = await fetchStoryOrNull(`insights/${params.slug}`);
 
   if (!postData) {
-    return (
-      <main className={styles.main} {...storyblokEditable}>
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100vh',
-          width: '100vw',
-          textAlign: 'center'
-        }}>
-          <h2 style={{ marginBottom: '1rem' }}>This post is unpublished or it was deleted.</h2>
-          <p>Try viewing it in <strong>Draft Mode</strong> maybe? If you publish it it will start showing up in live.</p>
-        </div>
-      </main>
-    );
+    notFound();
   }
 
   const [topics, allPostsData] = await Promise.all([

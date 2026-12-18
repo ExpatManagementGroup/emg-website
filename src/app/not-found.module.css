@@ -10,6 +10,13 @@
   font-family: var(--font-reckless);
   font-size: var(--fontsize-100);
 }
+.hint {
+  font-family: var(--font-agrandir);
+  font-size: var(--fontsize-20);
+  margin-top: 1em;
+  max-width: 40em;
+  text-align: center;
+}
 .links {
   font-family: var(--font-agrandir);
   display: flex;
