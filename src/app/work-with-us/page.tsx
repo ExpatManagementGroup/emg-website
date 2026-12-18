@@ -1,6 +1,6 @@
 import { storyblokEditable } from "@storyblok/react";
 import { StoryblokStory } from "@storyblok/react/rsc";
-import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag, datasourceTag } from "@/lib/storyblok";
+import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag, datasourceTag, fetchBlogPosts } from "@/lib/storyblok";
 import styles from "../page.module.css";
 import { draftMode } from "next/headers";
 import { Metadata, ResolvingMetadata } from 'next'
@@ -54,7 +54,7 @@ export default async function OurPeople() {
     fetchCountryData(),
     fetchJobsData(),
     fetchEmployeeTestimonialsData(),
-    fetchBlogPostsData(),
+    fetchBlogPosts(),
     fetchTopicData()
   ]);
   ourPeopleData.data.story = {
@@ -133,12 +133,6 @@ async function fetchCountryData() {
     "datasource": "countries",
     "per_page": 1000,
   }, storyblokFetchOptions(false, [datasourceTag('countries')]));
-}
-async function fetchBlogPostsData() {
-  return storyblokApi.get(`cdn/stories`, {
-    "starts_with": "insights/",
-    "is_startpage": false
-  }, storyblokFetchOptions(false, [listTag('insights')]));  
 }
 async function fetchTopicData() {
   const storyblokApi = getStoryblokApi();

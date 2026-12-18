@@ -1,5 +1,5 @@
 import { storyblokEditable } from "@storyblok/react";
-import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag, datasourceTag } from "@/lib/storyblok";
+import { getStoryblokApi, storyblokFetchOptions, storyTag, datasourceTag, fetchBlogPosts } from "@/lib/storyblok";
 import { StoryblokStory } from '@storyblok/react/rsc';
 import styles from "../page.module.css";
 import { draftMode } from 'next/headers';
@@ -93,7 +93,7 @@ export default async function Slug(props: { params: Promise<{ slug: string }>, s
   try {
     const [slugData, blogPosts, topics] = await Promise.all([
       fetchSlugData(params.slug),
-      fetchBlogPostsData(),
+      fetchBlogPosts(),
       fetchTopicData()
     ]);
 
@@ -185,12 +185,6 @@ async function fetchSlugData(slug: string) {
     // Re-throw the error so the component can handle it with notFound()
     throw error;
   }
-}
-async function fetchBlogPostsData() {
-  return getStoryblokApi().get(`cdn/stories`, {
-    "starts_with": "insights/",
-    "is_startpage": false
-  }, storyblokFetchOptions(false, [listTag('insights')]));  
 }
 async function fetchTopicData() {
   return getStoryblokApi().get(`cdn/datasource_entries`, {

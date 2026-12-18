@@ -12,12 +12,27 @@ export default function BlogSlider( { blok }: { blok: any } ) {
 
   const allBlogPosts = blok.blogPosts
   const selectedTopics = blok.topics
-  let selectedBlogPosts = selectedTopics[0] ? allBlogPosts?.filter((post: any) => selectedTopics.includes(post.content.topic)) : allBlogPosts
   const selectedCountries = blok.countries
-  selectedBlogPosts = selectedCountries ? selectedBlogPosts?.filter((post: any) => selectedCountries.includes(post.content.country)) : selectedBlogPosts
-  
+  const maxPosts = Number(blok.max_posts) || 10
+
+  let selectedBlogPosts = [...(allBlogPosts || [])]
+
+  if (selectedTopics?.length) {
+    selectedBlogPosts = selectedBlogPosts.filter((post: any) => selectedTopics.includes(post.content.topic))
+  }
+  if (selectedCountries?.length) {
+    selectedBlogPosts = selectedBlogPosts.filter((post: any) => selectedCountries.includes(post.content.country))
+  }
+
+  // Newest first.
+  selectedBlogPosts.sort((a: any, b: any) => new Date(b.content.date).getTime() - new Date(a.content.date).getTime())
+
+  selectedBlogPosts = selectedBlogPosts.slice(0, maxPosts)
+
+  const shouldLoop = selectedBlogPosts.length > 5
+
   // If there are exactly 5 slides, duplicate each one
-  if (selectedBlogPosts?.length === 5) {
+  if (selectedBlogPosts.length === 5) {
     selectedBlogPosts = [...selectedBlogPosts, ...selectedBlogPosts]
   }
 
@@ -41,7 +56,7 @@ export default function BlogSlider( { blok }: { blok: any } ) {
         sliderRef="blog"
         centeredSlides={false}
         autoWidth={true}
-        loop={ blok.blogPosts?.length > 5 ? true : false }
+        loop={shouldLoop}
       >
         {selectedBlogPosts?.map((story: any, index: number) => {
           const props = story.content

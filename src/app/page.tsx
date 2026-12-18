@@ -1,4 +1,4 @@
-import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag, datasourceTag } from "@/lib/storyblok";
+import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag, datasourceTag, fetchBlogPosts } from "@/lib/storyblok";
 import { StoryblokStory } from '@storyblok/react/rsc';
 import styles from "./page.module.css";
 import { draftMode } from 'next/headers'
@@ -50,7 +50,7 @@ export async function generateMetadata(
 
 export default async function Home() {
   const homeData = await fetchData();
-  const blogPosts = await fetchBlogPostsData();
+  const blogPosts = await fetchBlogPosts();
   const talentData = await fetchTalentTestimonialData();
   const talentTestimonials = talentData.data.stories;
   const clientCases = await fetchClientsData();
@@ -83,13 +83,6 @@ async function fetchData() {
     "version": isEnabled ? "draft" : "published",
     "resolve_relations": "blogPosts.posts"
   }, storyblokFetchOptions(isEnabled, [storyTag('home')]));
-}
-async function fetchBlogPostsData() {
-  return storyblokApi.get(`cdn/stories`, {
-    "starts_with": "insights/",
-    "is_startpage": false,
-    "version": "published",
-  }, storyblokFetchOptions(false, [listTag('insights')]));   
 }
 async function fetchTalentTestimonialData() {
   return storyblokApi.get(`cdn/stories/`, {

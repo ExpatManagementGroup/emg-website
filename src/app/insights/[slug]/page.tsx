@@ -1,6 +1,7 @@
 import { storyblokEditable, setComponents} from "@storyblok/react";
 import { StoryblokStory } from "@storyblok/react/rsc";
-import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag, datasourceTag } from "@/lib/storyblok";
+import { getStoryblokApi, storyblokFetchOptions, storyTag, datasourceTag, fetchBlogPosts } from "@/lib/storyblok";
+import { selectReadNextPosts } from "@/lib/readNext";
 import styles from "./page.module.css";
 import Post_1 from "../../../components/pages/Post_1"; 
 import Post_2 from "../../../components/pages/Post_2"; 
@@ -68,13 +69,14 @@ export default async function Slug(props: { params: Promise<{ slug: string }> })
 
   const postData = await fetchData(params.slug);
   const allTopicsData = await fetchTopicData();
-  const morePostsData = await fetchMorePostsData(params.slug);
+  const allPostsData = await fetchBlogPosts();
+  const morePosts = selectReadNextPosts(allPostsData.data.stories, postData.data.story);
   postData.data.story = {
     ...postData.data.story,
     content: {
       ...postData.data.story.content,
       topics: allTopicsData.data.datasource_entries,
-      morePosts: morePostsData.data.stories
+      morePosts: morePosts
     }
   }
   const { isEnabled } = await draftMode()
@@ -137,15 +139,4 @@ async function fetchTopicData() {
   return storyblokApi.get(`cdn/datasource_entries`, {
     "datasource": "topics",
   }, storyblokFetchOptions(false, [datasourceTag('topics')]));
-}
-async function fetchMorePostsData(slug: string) {
-  const { isEnabled } = await draftMode()
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/stories`, {
-    'starts_with': 'insights/', 
-    'is_startpage': false,
-    'excluding_slugs': `insights/${slug}`,
-    'per_page': 2,
-    'version': "published",
-  }, storyblokFetchOptions(isEnabled, [listTag('insights')]));
 }

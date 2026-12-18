@@ -1,4 +1,5 @@
 import { apiPlugin, storyblokInit } from '@storyblok/react/rsc';
+import { draftMode } from 'next/headers';
 import components from "../components/storyblokComponents";
 
 const accessToken = process.env.NEXT_PUBLIC_STORYBLOK_PREVIEW_TOKEN || process.env.STORYBLOK_PREVIEW_TOKEN || process.env.STORYBLOK_API_TOKEN  || process.env.NEXT_PUBLIC_STORYBLOK_API_TOKEN;
@@ -51,4 +52,17 @@ export function storyblokFetchOptions(isDraft: boolean, tags: string[] = []) {
   return isDraft
     ? { cache: 'no-store' as const }
     : { next: { revalidate: REVALIDATE_SECONDS, tags: [STORYBLOK_TAG, ...tags] } };
+}
+
+// Fetch every insight (blog post), newest first. Pages that render blog
+// sliders share this list; the slider itself limits how many it displays.
+export async function fetchBlogPosts() {
+  const { isEnabled } = await draftMode();
+  return getStoryblokApi().get(`cdn/stories`, {
+    starts_with: 'insights/',
+    is_startpage: false,
+    version: isEnabled ? 'draft' : 'published',
+    sort_by: 'content.date:desc',
+    per_page: 100,
+  }, storyblokFetchOptions(isEnabled, [listTag('insights')]));
 }
