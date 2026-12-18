@@ -90,6 +90,8 @@ export default async function Slug(props: { params: Promise<{ slug: string }>, s
     await draftModeObj.enable();
   }
   
+  let story: any;
+
   try {
     const [slugData, blogPosts, topics] = await Promise.all([
       fetchSlugData(params.slug),
@@ -102,23 +104,14 @@ export default async function Slug(props: { params: Promise<{ slug: string }>, s
       return notFound();
     }
 
-    slugData.data.story = {
+    story = {
       ...slugData.data.story,
       content: {
         ...slugData.data.story.content,
         blogPosts: blogPosts.data.stories,
         topics: topics.data.datasource_entries,
       }
-    }
-    const { isEnabled } = await draftMode()
-
-    return (
-      <>
-      <main className={`${styles.main} ${thisSlug}`} {...storyblokEditable}>
-        <StoryblokStory story={slugData.data.story} />
-      </main>
-      </>
-    );
+    };
   } catch (error: any) {
     // If the error is a 404 or story not found, show 404 page
     if (error?.status === 404 || error?.response?.status === 404) {
@@ -128,6 +121,14 @@ export default async function Slug(props: { params: Promise<{ slug: string }>, s
     console.error('Error loading page:', error);
     return notFound();
   }
+
+  return (
+    <>
+    <main className={`${styles.main} ${thisSlug}`} {...storyblokEditable}>
+      <StoryblokStory story={story} />
+    </main>
+    </>
+  );
 }
 
 async function fetchSlugData(slug: string) {
