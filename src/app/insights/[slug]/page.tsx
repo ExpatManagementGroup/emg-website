@@ -1,11 +1,10 @@
 import { storyblokEditable, setComponents} from "@storyblok/react";
 import { StoryblokStory } from "@storyblok/react/rsc";
-import { getStoryblokApi, storyblokFetchOptions, storyTag, datasourceTag, fetchBlogPosts } from "@/lib/storyblok";
+import { fetchStoryList, fetchStoryOrNull, fetchDatasource, fetchBlogPosts } from "@/lib/storyblok";
 import { selectReadNextPosts } from "@/lib/readNext";
 import styles from "./page.module.css";
-import Post_1 from "../../../components/pages/Post_1"; 
-import Post_2 from "../../../components/pages/Post_2"; 
-import { draftMode } from "next/headers";
+import Post_1 from "../../../components/pages/Post_1";
+import Post_2 from "../../../components/pages/Post_2";
 import { Metadata, ResolvingMetadata } from 'next'
 
 // Revalidate published posts periodically so new and updated posts
@@ -13,12 +12,14 @@ import { Metadata, ResolvingMetadata } from 'next'
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  const posts = await getStoryblokApi().get(`cdn/stories/`, {
+  // Build-time: pin the published version so draftMode() is never called here.
+  const { stories } = await fetchStoryList({
     "starts_with": "insights/",
     "is_startpage": false,
+    "version": "published",
   })
-   
-  return posts.data.stories.map((post: any) => ({
+
+  return stories.map((post: any) => ({
     slug: post.slug,
   }))
 }
@@ -34,11 +35,17 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
   const id = params.slug
 
   // fetch data
-  const pagedata = await fetchData(id)
+  const pagedata = await fetchStoryOrNull(`insights/${id}`)
+  if (!pagedata) {
+    return {
+      title: 'Page not found',
+      description: 'This post is unpublished or it was deleted.',
+    }
+  }
   const metadata = {
-    title: pagedata ? pagedata.data.story.content.title : '',
-    description: pagedata ? pagedata.data.story.content.description : '',
-    ogimage: pagedata.data.story.content.featured_image.filename ? `${pagedata.data.story.content.featured_image.filename}/m/1200x630/smart/filters:format(jpg)` : '',
+    title: pagedata.data.story.content.title,
+    description: pagedata.data.story.content.description,
+    ogimage: pagedata.data.story.content.featured_image?.filename ? `${pagedata.data.story.content.featured_image.filename}/m/1200x630/smart/filters:format(jpg)` : '',
   }
 
   // optionally access and extend (rather than replace) parent metadata
@@ -67,76 +74,45 @@ export default async function Slug(props: { params: Promise<{ slug: string }> })
     post_two: Post_2
   })
 
-  const postData = await fetchData(params.slug);
-  const allTopicsData = await fetchTopicData();
-  const allPostsData = await fetchBlogPosts();
+  const postData = await fetchStoryOrNull(`insights/${params.slug}`);
+
+  if (!postData) {
+    return (
+      <main className={styles.main} {...storyblokEditable}>
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+          width: '100vw',
+          textAlign: 'center'
+        }}>
+          <h2 style={{ marginBottom: '1rem' }}>This post is unpublished or it was deleted.</h2>
+          <p>Try viewing it in <strong>Draft Mode</strong> maybe? If you publish it it will start showing up in live.</p>
+        </div>
+      </main>
+    );
+  }
+
+  const [topics, allPostsData] = await Promise.all([
+    fetchDatasource('topics'),
+    fetchBlogPosts(),
+  ]);
   const morePosts = selectReadNextPosts(allPostsData.data.stories, postData.data.story);
   postData.data.story = {
     ...postData.data.story,
     content: {
       ...postData.data.story.content,
-      topics: allTopicsData.data.datasource_entries,
+      topics: topics,
       morePosts: morePosts
     }
   }
-  const { isEnabled } = await draftMode()
   return (
     <>
     <main className={`${styles.main} ${postData.data.story.content.component}`} {...storyblokEditable}>
       <StoryblokStory story={postData.data.story} />
-      { !isEnabled && postData.data.story.content.title === '404' &&
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        width: '100vw',
-        textAlign: 'center'
-      
-      }}>
-        <h2 style={{ marginBottom: '1rem' }}>This post is unpublished or it was deleted.</h2>
-        <p>Try viewing it in <strong>Draft Mode</strong> maybe? If you publish it it will start showing up in live.</p>
-      </div>
-      }
     </main>
     </>
   );
-}
-
-async function fetchData(slug: string) {
-  const isEnabled = (await draftMode()).isEnabled;
-  const storyblokApi = getStoryblokApi();
-  let result = storyblokApi.get(`cdn/stories/insights/${slug}`, { 
-    version: isEnabled ? "draft" : "published"
-  }, storyblokFetchOptions(isEnabled, [storyTag(`insights/${slug}`)])).then(response => {
-    return {
-      data: response.data,
-      headers: response.headers,
-    }
-  }).catch((error) => {
-    return {
-      data: {
-        story: {
-          content: {
-            title: '404',
-            description: 'Page not found',
-            featured_image: {
-              filename: 'https://a.storyblok.com/f/39866/1200x630/1b2f3c7c5e/placeholder.jpg'
-            }
-          }
-        }
-      },
-      headers: {
-        status: 404
-      }
-    };
-  })
-  return result;
-}
-async function fetchTopicData() {
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/datasource_entries`, {
-    "datasource": "topics",
-  }, storyblokFetchOptions(false, [datasourceTag('topics')]));
 }

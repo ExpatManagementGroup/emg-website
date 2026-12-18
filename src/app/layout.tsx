@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { getStoryblokApi } from "@storyblok/react";
 import StoryblokProvider from "../components/StoryblokProvider";
 import { agrandir, reckless } from "../../styles/fonts";
 import Navigation from "../components/ui/Navigation";
 import Footer from "@/components/ui/Footer";
 import { draftMode } from "next/headers";
-import { storyblokFetchOptions, storyTag, GLOBAL_SETTINGS_TAG } from "@/lib/storyblok";
+import { fetchStory, GLOBAL_SETTINGS_TAG } from "@/lib/storyblok";
 import InitSB from "@/components/initSB";
 import Popup from "@/components/Popup";
 import { GoogleTagManager } from '@next/third-parties/google'
@@ -38,9 +37,11 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode; }>) {
 
   const { isEnabled } = await draftMode();
-  const navData = await fetchNavData(isEnabled);
-  const footerData = await fetchFooterData(isEnabled);
-  const popupData = await fetchPopupData(isEnabled);
+  // Global settings may exist only as drafts; fall back to draft when the
+  // published story is unavailable.
+  const navData = await fetchStory('global-settings/navigation', { tags: [GLOBAL_SETTINGS_TAG], draftFallback: true });
+  const footerData = await fetchStory('global-settings/footer', { tags: [GLOBAL_SETTINGS_TAG], draftFallback: true });
+  const popupData = await fetchStory('global-settings/popup-settings', { tags: [GLOBAL_SETTINGS_TAG], draftFallback: true });
 
   if (isEnabled) {
     return (
@@ -119,34 +120,4 @@ export default async function RootLayout({
     </html>
     );
   }
-}
-
-// Published content is fetched with the published version and cached;
-// draft mode gets fresh draft content. Falls back to draft in case the
-// story was never published.
-async function fetchGlobalSettingsStory(slug: string, isDraft: boolean) {
-  if (isDraft) {
-    return getStoryblokApi().get(`cdn/stories/global-settings/${slug}`, {
-      version: "draft"
-    }, { cache: 'no-store' });
-  }
-  try {
-    return await getStoryblokApi().get(`cdn/stories/global-settings/${slug}`, {
-      version: "published"
-    }, storyblokFetchOptions(false, [GLOBAL_SETTINGS_TAG, storyTag(`global-settings/${slug}`)]));
-  } catch (error) {
-    console.warn(`Published story global-settings/${slug} not available, falling back to draft:`, error);
-    return getStoryblokApi().get(`cdn/stories/global-settings/${slug}`, {
-      version: "draft"
-    }, { cache: 'no-store' });
-  }
-}
-async function fetchNavData(isDraft: boolean) {
-  return fetchGlobalSettingsStory('navigation', isDraft);
-}
-async function fetchFooterData(isDraft: boolean) {
-  return fetchGlobalSettingsStory('footer', isDraft);
-}
-async function fetchPopupData(isDraft: boolean) {
-  return fetchGlobalSettingsStory('popup-settings', isDraft);
 }

@@ -1,17 +1,13 @@
-import { storyblokEditable, getStoryblokApi, storyblokInit, apiPlugin} from "@storyblok/react";
-import { storyblokFetchOptions, listTag, datasourceTag } from "@/lib/storyblok";
+import { fetchStoryList, fetchDatasource } from "@/lib/storyblok";
+import { storyblokEditable } from "@storyblok/react";
 import styles from "./page.module.css";
 import PostCard from "@/components/PostCard";
 import Events from "@/components/Events";
 import { notFound } from "next/navigation";
-import { draftMode } from "next/headers";
 
 export async function generateStaticParams() {
-  const storyblokApi = getStoryblokApi();
-  const topicsData = await storyblokApi.get(`cdn/datasource_entries`, {
-    "datasource": "topics",
-  });
-  return topicsData.data.datasource_entries.map((entry: any) => ({
+  const topics = await fetchDatasource('topics');
+  return topics.map((entry: any) => ({
     params: {
       slug: entry.value,
     },
@@ -20,34 +16,36 @@ export async function generateStaticParams() {
 
 
 export default async function TopicsPosts(props: { params: Promise<{ slug: string }> }) {
-  const { data } = await fetchData();
+  const { stories } = await fetchStoryList({
+    'starts_with': 'insights/',
+    'is_startpage': false,
+  });
   const slug = (await props.params).slug[0];
 
-  const filteredStories = data.stories.filter((story: any) => story.content.topic === slug);
-  
+  const filteredStories = stories.filter((story: any) => story.content.topic === slug);
 
-  const allTopics = data.stories.map((story: any) => story.content.topic);
-  //remove duplicated from allTopics
-  const allTopicsOnce = [...new Set(allTopics)];
   const featuredStory = filteredStories[0];
 
   if (!featuredStory) {
     notFound();
   }
 
-  const eventsData = await fetchEventsData();
-  const events = eventsData.data.stories;
+  const eventsData = await fetchStoryList({
+    'starts_with': 'events/',
+    'is_startpage': false,
+  });
+  const events = eventsData.stories;
 
-  const allTopicsData = await fetchTopicData();
-  
+  const allTopics = await fetchDatasource('topics');
+
   return (
     <>
     <main className={styles.blogroll} {...storyblokEditable}>
 
       <div className={styles.topics}>
-        <h1>{allTopicsData.data.datasource_entries.find((entry: any) => entry.value === slug)?.name}</h1>
+        <h1>{allTopics.find((entry: any) => entry.value === slug)?.name}</h1>
       </div>
-      { featuredStory && 
+      { featuredStory &&
         <div key={featuredStory.id} className={styles.blogroll_hero}>
           <PostCard
             featured_image_url={featuredStory.content.featured_image?.filename}
@@ -55,7 +53,7 @@ export default async function TopicsPosts(props: { params: Promise<{ slug: strin
             title={featuredStory.content.title}
             country={featuredStory.content.country}
             topicSlug={featuredStory.content.topic}
-            topicName={allTopicsData.data.datasource_entries.find((entry: any) => entry.value === featuredStory.content.topic)?.name}
+            topicName={allTopics.find((entry: any) => entry.value === featuredStory.content.topic)?.name}
             date={featuredStory.content.date}
             slug={featuredStory.slug}
             isFeature={true}
@@ -79,7 +77,7 @@ export default async function TopicsPosts(props: { params: Promise<{ slug: strin
                 title={story.content.title}
                 country={story.content.country}
                 topicSlug={story.content.topic}
-                topicName={allTopicsData.data.datasource_entries.find((entry: any) => entry.value === story.content.topic)?.name}
+                topicName={allTopics.find((entry: any) => entry.value === story.content.topic)?.name}
                 date={story.content.date}
                 slug={story.slug}
               />
@@ -93,29 +91,4 @@ export default async function TopicsPosts(props: { params: Promise<{ slug: strin
     </main>
     </>
   );
-}
-
-async function fetchData() {
-  const isEnabled = (await draftMode()).isEnabled;
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/stories`, {
-    'starts_with': 'insights/', 
-    'is_startpage': false,
-    'version': isEnabled ? "draft" : "published",
-  }, storyblokFetchOptions(isEnabled, [listTag('insights')]) );
-}
-async function fetchEventsData() {
-  const isEnabled = (await draftMode()).isEnabled;
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/stories`, {
-    'starts_with': 'events/', 
-    'is_startpage': false,
-    'version': isEnabled ? "draft" : "published",
-  }, storyblokFetchOptions(isEnabled, [listTag('events')]) );
-}
-async function fetchTopicData() {
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/datasource_entries`, {
-    "datasource": "topics",
-  }, storyblokFetchOptions(false, [datasourceTag('topics')]));
 }

@@ -1,8 +1,7 @@
-import { getStoryblokApi, storyblokFetchOptions, storyTag } from "@/lib/storyblok";
+import { fetchStoryList, fetchStoryOrNull } from "@/lib/storyblok";
 import { StoryblokStory } from "@storyblok/react/rsc";
 import { storyblokEditable } from "@storyblok/react";
 import styles from "../../page.module.css";
-import { draftMode } from "next/headers";
 import { Metadata, ResolvingMetadata } from 'next'
 
 // Revalidate published pages periodically so new/updated stories appear
@@ -10,12 +9,14 @@ import { Metadata, ResolvingMetadata } from 'next'
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  const posts = await getStoryblokApi().get(`cdn/stories/`, {
+  // Build-time: pin the published version so draftMode() is never called here.
+  const { stories } = await fetchStoryList({
     "starts_with": "our-people/",
-    "is_startpage": false
+    "is_startpage": false,
+    "version": "published"
   })
-   
-  return posts.data.stories.map((post: any) => ({
+
+  return stories.map((post: any) => ({
     slug: post.slug,
   }))
 }
@@ -31,7 +32,13 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
   const id = params.slug
 
   // fetch data
-  const pagedata = await fetchData(id)
+  const pagedata = await fetchStoryOrNull(`our-people/${id}`)
+  if (!pagedata) {
+    return {
+      title: 'Page not found',
+      description: 'This post is unpublished or it was deleted.',
+    }
+  }
   const metadata = {
     title: pagedata.data.story.content.meta_title,
     description: pagedata.data.story.content.meta_description,
@@ -59,15 +66,14 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
 export default async function Slug(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
 
-  const employee = await fetchData(params.slug);
-  const { isEnabled } = await draftMode()
+  const employee = await fetchStoryOrNull(`our-people/${params.slug}`);
   return (
     <>
     <main className={styles.main} {...storyblokEditable}>
-      { employee.data.story.content.title !== '404' &&
+      { employee &&
         <StoryblokStory story={employee.data.story} />
       }
-      { !isEnabled && employee.data.story.content.title === '404' &&
+      { !employee &&
         <div style={{
           display: 'flex',
           flexDirection: 'column',
@@ -76,7 +82,7 @@ export default async function Slug(props: { params: Promise<{ slug: string }> })
           height: '100vh',
           width: '100vw',
           textAlign: 'center'
-      
+
         }}>
           <h2 style={{ marginBottom: '1rem' }}>This post is unpublished or it was deleted.</h2>
           <p>Try viewing it in <strong>Draft Mode</strong> maybe? If you publish it it will start showing up in live.</p>
@@ -85,35 +91,4 @@ export default async function Slug(props: { params: Promise<{ slug: string }> })
     </main>
     </>
   );
-}
-
-async function fetchData(slug: string) {
-  const { isEnabled } = await draftMode()
-  const storyblokApi = getStoryblokApi();
-  const result = storyblokApi.get(`cdn/stories/our-people/${slug}`, {
-    "version": isEnabled ? "draft" : "published"
-  }, storyblokFetchOptions(isEnabled, [storyTag(`our-people/${slug}`)])).then(response => {
-    return {
-      data: response.data,
-      headers: response.headers,
-    }
-  }).catch((error) => {
-    return {
-      data: {
-        story: {
-          content: {
-            title: '404',
-            description: 'Page not found',
-            featured_image: {
-              filename: 'https://a.storyblok.com/f/39866/1200x630/1b2f3c7c5e/placeholder.jpg'
-            }
-          }
-        }
-      },
-      headers: {
-        status: 404
-      }
-    };
-  });
-  return result;
 }

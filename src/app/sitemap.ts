@@ -1,8 +1,7 @@
 import { MetadataRoute } from 'next';
 import {
-  getStoryblokApi,
-  storyblokFetchOptions,
-  datasourceTag,
+  fetchStoryList,
+  fetchDatasource,
   SITEMAP_TAG,
 } from '@/lib/storyblok';
 
@@ -111,25 +110,24 @@ function storyPath(story: any): string | null {
 }
 
 async function fetchAllPublishedStories() {
-  const api = getStoryblokApi();
   const stories: any[] = [];
   let page = 1;
   let total = Infinity;
 
-  // cdn/stories returns at most 100 stories per request.
+  // cdn/stories returns at most 100 stories per request. Build-time route:
+  // pin the published version so draftMode() is never called here.
   while (stories.length < total) {
-    const { data, headers }: { data: any; headers: any } = await api.get(
-      'cdn/stories',
+    const list = await fetchStoryList(
       {
         version: 'published',
         per_page: 100,
         page,
       },
-      storyblokFetchOptions(false, [SITEMAP_TAG])
+      { tags: [SITEMAP_TAG] }
     );
-    stories.push(...data.stories);
-    total = Number(headers.total);
-    if (data.stories.length === 0) break;
+    stories.push(...list.stories);
+    total = list.total;
+    if (list.stories.length === 0) break;
     page += 1;
   }
 
@@ -137,18 +135,6 @@ async function fetchAllPublishedStories() {
 }
 
 async function fetchTopics() {
-  try {
-    const { data }: { data: any } = await getStoryblokApi().get(
-      'cdn/datasource_entries',
-      {
-        datasource: 'topics',
-        version: 'published',
-      },
-      storyblokFetchOptions(false, [datasourceTag('topics'), SITEMAP_TAG])
-    );
-    return data.datasource_entries as { value: string }[];
-  } catch {
-    // A failing datasource should not break the whole sitemap.
-    return [];
-  }
+  // A failing datasource should not break the whole sitemap.
+  return fetchDatasource('topics', { tags: [SITEMAP_TAG], policy: 'optional' });
 }

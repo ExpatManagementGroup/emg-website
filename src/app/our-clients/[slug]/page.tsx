@@ -1,8 +1,7 @@
-import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag } from "@/lib/storyblok";
+import { fetchStory, fetchStoryList } from "@/lib/storyblok";
 import { StoryblokStory } from "@storyblok/react/rsc";
 import { storyblokEditable } from "@storyblok/react";
 import styles from "../../page.module.css";
-import { draftMode } from "next/headers";
 import { Metadata, ResolvingMetadata } from 'next'
 
 // Revalidate published pages periodically so new/updated stories appear
@@ -10,12 +9,14 @@ import { Metadata, ResolvingMetadata } from 'next'
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  const posts = await getStoryblokApi().get(`cdn/stories/`, {
+  // Build-time: pin the published version so draftMode() is never called here.
+  const { stories } = await fetchStoryList({
     "starts_with": "our-clients/",
-    "is_startpage": false
+    "is_startpage": false,
+    "version": "published"
   })
-   
-  return posts.data.stories.map((post: any) => ({
+
+  return stories.map((post: any) => ({
     slug: post.slug,
   }))
 }
@@ -31,7 +32,7 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
   const id = params.slug
 
   // fetch data
-  const pagedata = await fetchData(id)
+  const pagedata = await fetchStory(`our-clients/${id}`)
   const metadata = {
     title: pagedata.data.story.content.seo_title,
     description: pagedata.data.story.content.seo_description,
@@ -59,13 +60,16 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
 export default async function Slug(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
 
-  const page = await fetchData(params.slug);
-  const fetchedTestimonials = await fetchTestimonialData();
+  const page = await fetchStory(`our-clients/${params.slug}`);
+  const testimonials = await fetchStoryList({
+    "starts_with": "testimonials-clients/",
+    "per_page": 5,
+  });
   page.data.story = {
     ...page.data.story,
     content: {
       ...page.data.story.content,
-      allTestimonials: fetchedTestimonials.data.stories || ['dbd']
+      allTestimonials: testimonials.stories
     }
   }
   return (
@@ -75,20 +79,4 @@ export default async function Slug(props: { params: Promise<{ slug: string }> })
     </main>
     </>
   );
-}
-
-async function fetchData(slug: string) {
-  const { isEnabled } = await draftMode();
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/stories/our-clients/${slug}`, {
-    "version": isEnabled ? "draft" : "published"
-  }, storyblokFetchOptions(isEnabled, [storyTag(`our-clients/${slug}`)]));
-}
-async function fetchTestimonialData() {
-  const { isEnabled } = await draftMode();
-  return getStoryblokApi().get(`cdn/stories`, {
-    "starts_with": "testimonials-clients/",
-    "per_page": 5,
-    "version": isEnabled ? "draft" : "published"
-  }, storyblokFetchOptions(isEnabled, [listTag('testimonials-clients')]));
 }

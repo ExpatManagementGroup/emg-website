@@ -1,9 +1,8 @@
-import { getStoryblokApi, storyblokFetchOptions, storyTag, listTag } from "@/lib/storyblok";
+import { fetchStory, fetchStoryList } from "@/lib/storyblok";
 import { StoryblokStory } from "@storyblok/react/rsc";
 import { storyblokEditable } from "@storyblok/react";
 import styles from "../../page.module.css";
 import WorkWithUsMoreJobs from "@/components/work_with_us/WorkWithUsMoreJobs";
-import { draftMode } from "next/headers";
 import { Metadata, ResolvingMetadata } from 'next'
 
 // Revalidate published pages periodically so new/updated stories appear
@@ -11,12 +10,14 @@ import { Metadata, ResolvingMetadata } from 'next'
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  const posts = await getStoryblokApi().get(`cdn/stories/`, {
+  // Build-time: pin the published version so draftMode() is never called here.
+  const { stories } = await fetchStoryList({
     "starts_with": "work-with-us/",
-    "is_startpage": false
+    "is_startpage": false,
+    "version": "published"
   })
-   
-  return posts.data.stories.map((post: any) => ({
+
+  return stories.map((post: any) => ({
     slug: post.slug,
   }))
 }
@@ -32,7 +33,7 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
   const id = params.slug
 
   // fetch data
-  const pagedata = await fetchData(id)
+  const pagedata = await fetchStory(`work-with-us/${id}`)
   const metadata = {
     title: pagedata.data.story.content.meta_title,
     description: pagedata.data.story.content.meta_description,
@@ -60,33 +61,18 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
 export default async function Slug(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
 
-  const job = await fetchData(params.slug);
-  const moreJobs = await fetchMoreJobs();
-  const { isEnabled } = await draftMode()
+  const job = await fetchStory(`work-with-us/${params.slug}`);
+  const moreJobs = await fetchStoryList({
+    "starts_with": "work-with-us",
+    "content_type": "job",
+    "per_page": 4,
+  });
   return (
     <>
     <main className={styles.main} {...storyblokEditable}>
       <StoryblokStory story={job.data.story} />
-      <WorkWithUsMoreJobs jobs={moreJobs.data.stories} slug={params.slug} morejobsheader={job.data.story.content.morejobs_headline} />
+      <WorkWithUsMoreJobs jobs={moreJobs.stories} slug={params.slug} morejobsheader={job.data.story.content.morejobs_headline} />
     </main>
     </>
   );
-}
-
-async function fetchData(slug: string) {
-  const { isEnabled } = await draftMode()
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/stories/work-with-us/${slug}`, {
-    "version": isEnabled ? "draft" : "published"
-  }, storyblokFetchOptions(isEnabled, [storyTag(`work-with-us/${slug}`)]));
-}
-async function fetchMoreJobs() {
-  const { isEnabled } = await draftMode()
-  const storyblokApi = getStoryblokApi();
-  return storyblokApi.get(`cdn/stories`, {
-    "starts_with": "work-with-us",
-    "version": isEnabled ? "draft" : "published",
-    "content_type": "job",
-    "per_page": 4,
-  }, storyblokFetchOptions(isEnabled, [listTag('work-with-us')]));
 }
