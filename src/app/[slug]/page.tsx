@@ -1,5 +1,5 @@
 import { storyblokEditable } from "@storyblok/react";
-import { getStoryblokApi, storyblokFetchOptions, storyTag, datasourceTag, fetchBlogPosts } from "@/lib/storyblok";
+import { fetchStoryOrNull, fetchDatasource, fetchBlogPosts } from "@/lib/storyblok";
 import { StoryblokStory } from '@storyblok/react/rsc';
 import styles from "../page.module.css";
 import { draftMode } from 'next/headers';
@@ -9,6 +9,10 @@ import { notFound } from 'next/navigation';
 // This route renders per request so draft-only and preview-parameter pages
 // work; published content it fetches is cached in the Next.js data cache.
 export const dynamic = 'force-dynamic';
+
+// Location stories are served at the root by this route without their
+// folder prefix (mirrors LOCATION_SLUGS in src/app/sitemap.ts).
+const LOCATION_SLUGS = ['netherlands', 'belgium', 'germany', 'luxembourg', 'global'];
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -26,101 +30,83 @@ export async function generateMetadata(props: Props, parent: ResolvingMetadata):
   // read route params
   const id = params.slug
 
-  try {
-    // fetch data
-    const pagedata = await fetchSlugData(id)
+  // Metadata is non-critical: on fetch errors fall back to defaults
+  // instead of failing the whole route.
+  const pagedata = await fetchSlugData(id).catch((error) => {
+    console.error('Error fetching metadata, using defaults:', error);
+    return null;
+  });
 
-    // Check if we got valid data
-    if (!pagedata?.data?.story?.content) {
-      console.log('No valid story data for metadata, using defaults');
-      return {
-        title: 'Page Not Found',
-        description: 'This page could not be found',
-      };
-    }
-
-    const metadata = {
-      title: pagedata.data.story.content.meta_title,
-      description: pagedata.data.story.content.meta_description,
-      ogimage: pagedata.data.story.content.og_image?.filename ? `${pagedata.data.story.content.og_image.filename}/m/1200x630/smart/filters:format(jpg)` : '',
-      meta_nofollow: pagedata.data.story.content.meta_nofollow,
-    }
-
-    // optionally access and extend (rather than replace) parent metadata
-    const previousImages = (await parent).openGraph?.images || []
-    const openGraphImages = [...previousImages]
-
-    if (metadata.ogimage) {
-      const ogimg = { url: metadata.ogimage, width: 1200, height: 630 }
-      openGraphImages.splice(0, openGraphImages.length, ogimg)
-    }
-
-    const metaObj: any = {
-      title: metadata.title || (await parent).title,
-      description: metadata.description || (await parent).description,
-      openGraph: {
-        images: openGraphImages,
-      },
-    };
-    if (metadata.meta_nofollow === true) {
-      metaObj.robots = 'noindex, nofollow';
-    }
-    return metaObj;
-  } catch (error) {
-    console.log('Error in generateMetadata, using defaults:', error);
+  // Check if we got valid data
+  if (!pagedata?.data?.story?.content) {
     return {
-      title: 'Draft Page',
-      description: 'Draft content',
+      title: 'Page Not Found',
+      description: 'This page could not be found',
     };
   }
+
+  const metadata = {
+    title: pagedata.data.story.content.meta_title,
+    description: pagedata.data.story.content.meta_description,
+    ogimage: pagedata.data.story.content.og_image?.filename ? `${pagedata.data.story.content.og_image.filename}/m/1200x630/smart/filters:format(jpg)` : '',
+    meta_nofollow: pagedata.data.story.content.meta_nofollow,
+  }
+
+  // optionally access and extend (rather than replace) parent metadata
+  const previousImages = (await parent).openGraph?.images || []
+  const openGraphImages = [...previousImages]
+
+  if (metadata.ogimage) {
+    const ogimg = { url: metadata.ogimage, width: 1200, height: 630 }
+    openGraphImages.splice(0, openGraphImages.length, ogimg)
+  }
+
+  const metaObj: any = {
+    title: metadata.title || (await parent).title,
+    description: metadata.description || (await parent).description,
+    openGraph: {
+      images: openGraphImages,
+    },
+  };
+  if (metadata.meta_nofollow === true) {
+    metaObj.robots = 'noindex, nofollow';
+  }
+  return metaObj;
 }
 
 export default async function Slug(props: { params: Promise<{ slug: string }>, searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const params = await props.params;
   const searchParams = await props.searchParams;
   const thisSlug = params.slug;
-  
+
   // Check for Storyblok preview parameters to enable draft mode
   const hasStoryblokParams = '_storyblok' in searchParams || '_storyblok_tk' in searchParams;
-  
+
   if (hasStoryblokParams) {
-    console.log('Storyblok preview parameters detected, enabling draft mode...');
     // Enable draft mode for this request
     const draftModeObj = await draftMode();
     await draftModeObj.enable();
   }
-  
-  let story: any;
 
-  try {
-    const [slugData, blogPosts, topics] = await Promise.all([
-      fetchSlugData(params.slug),
-      fetchBlogPosts(),
-      fetchTopicData()
-    ]);
+  const [slugData, blogPosts, topics] = await Promise.all([
+    fetchSlugData(params.slug),
+    fetchBlogPosts(),
+    fetchDatasource('topics')
+  ]);
 
-    // Check if the story exists and has valid content
-    if (!slugData || !slugData.data || !slugData.data.story || !slugData.data.story.content) {
-      return notFound();
-    }
-
-    story = {
-      ...slugData.data.story,
-      content: {
-        ...slugData.data.story.content,
-        blogPosts: blogPosts.data.stories,
-        topics: topics.data.datasource_entries,
-      }
-    };
-  } catch (error: any) {
-    // If the error is a 404 or story not found, show 404 page
-    if (error?.status === 404 || error?.response?.status === 404) {
-      return notFound();
-    }
-    // For other errors, also show 404 to avoid showing error details
-    console.error('Error loading page:', error);
+  // Check if the story exists and has valid content
+  if (!slugData || !slugData.data?.story?.content) {
     return notFound();
   }
+
+  const story = {
+    ...slugData.data.story,
+    content: {
+      ...slugData.data.story.content,
+      blogPosts: blogPosts.data.stories,
+      topics: topics,
+    }
+  };
 
   return (
     <>
@@ -131,65 +117,19 @@ export default async function Slug(props: { params: Promise<{ slug: string }>, s
   );
 }
 
+// Fetches the story for this route, mapping root-level location slugs to
+// their locations/ folder. In draft mode the draft version is tried first
+// with a fallback to published (visual editor preview); otherwise only the
+// published version is fetched. Returns null when the story exists in
+// neither version; other errors throw.
 async function fetchSlugData(slug: string) {
-  const { isEnabled } = await draftMode()
-  
-  console.log('=== FETCH DEBUG ===');
-  console.log('Fetching slug:', slug);
-  console.log('Draft mode enabled:', isEnabled);
-  
-  try {
-    const storyPath = (slug === 'netherlands' || slug === 'belgium' || slug === 'germany' || slug === 'luxembourg' || slug === 'global') 
-      ? `locations/${slug}` 
-      : slug;
-    
-    console.log('Story path:', storyPath);
-    
-    // Try draft first if draft mode is enabled
-    if (isEnabled) {
-      try {
-        console.log('Trying to fetch draft version...');
-        const story = await getStoryblokApi().get(`cdn/stories/${storyPath}`, {
-          version: "draft"
-        }, {
-          cache: 'no-store'
-        });
-        console.log('Draft story found:', story.data.story.name);
-        return story;
-      } catch (draftError: any) {
-        console.log('Draft fetch failed with error:', draftError.message || draftError);
-        console.log('Trying published version as fallback...');
-        // Fall back to published if draft doesn't exist
-      }
-    }
-    
-    // Try published version
-    console.log('Fetching published version...');
-    const story = await getStoryblokApi().get(`cdn/stories/${storyPath}`, { 
-      version: "published"
-    }, storyblokFetchOptions(isEnabled, [storyTag(storyPath)]));
-    console.log('Published story found:', story.data.story.name);
-    return story;
-    
-  } catch (error: any) {
-    // Only log errors for non-404 cases (unexpected errors)
-    // 404s are expected and handled gracefully, so we don't need to log them
-    const is404 = error?.status === 404 || error?.response?.status === 404;
-    
-    if (!is404) {
-      console.error('=== FETCH ERROR ===');
-      console.error('Error fetching data:', error.message || error);
-      console.error('Error status:', error.status);
-      console.error('Full error details:', JSON.stringify(error, null, 2));
-    }
-    
-    // Re-throw the error so the component can handle it with notFound()
-    throw error;
+  const storyPath = LOCATION_SLUGS.includes(slug) ? `locations/${slug}` : slug;
+  const { isEnabled } = await draftMode();
+
+  if (isEnabled) {
+    const draft = await fetchStoryOrNull(storyPath, { params: { version: 'draft' } });
+    if (draft) return draft;
   }
-}
-async function fetchTopicData() {
-  return getStoryblokApi().get(`cdn/datasource_entries`, {
-    "datasource": "topics",
-    "version": "published"
-  }, storyblokFetchOptions(false, [datasourceTag('topics')]));
+
+  return fetchStoryOrNull(storyPath, { params: { version: 'published' } });
 }
